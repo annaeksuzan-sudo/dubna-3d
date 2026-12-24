@@ -1,0 +1,77 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D-модель Дубны</title>
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:Arial}
+#viewer{width:100%;height:100%;background:#e9edf0}
+#info{position:absolute;top:15px;left:15px;background:white;padding:12px 18px;border-radius:10px}
+</style>
+</head>
+<body>
+<div id="viewer"></div>
+<div id="info">3D-модель Дубны</div>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xe9edf0);
+
+const camera = new THREE.PerspectiveCamera(45,innerWidth/innerHeight,0.1,1000000);
+camera.position.set(100,100,100);
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.getElementById('viewer').appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x777777,2));
+const light = new THREE.DirectionalLight(0xffffff,2);
+light.position.set(100,200,100);
+scene.add(light);
+
+const controls = new OrbitControls(camera,renderer.domElement);
+controls.enableDamping = true;
+
+document.getElementById('info').textContent='Загружаем модель…';
+
+new GLTFLoader().load('./дубна.glb',gltf=>{
+  scene.add(gltf.scene);
+  const box = new THREE.Box3().setFromObject(gltf.scene);
+  const center = box.getCenter(new THREE.Vector3());
+  const size = box.getSize(new THREE.Vector3());
+  const max = Math.max(size.x,size.y,size.z);
+  controls.target.copy(center);
+  camera.position.copy(center).add(new THREE.Vector3(max,max,max));
+  camera.near = Math.max(max/10000,0.01);
+  camera.far = max*100;
+  camera.updateProjectionMatrix();
+  controls.update();
+  document.getElementById('info').textContent='3D-модель Дубны';
+},undefined,error=>{
+  document.getElementById('info').textContent='Ошибка загрузки модели';
+  console.error(error);
+});
+
+function animate(){
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene,camera);
+}
+animate();
+
+window.addEventListener('resize',()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
